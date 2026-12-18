@@ -1,0 +1,31 @@
+name: Publish GC CALLGUARD v1.1.0
+on:
+  push:
+    branches: [publish/v1.1.0]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Restore and verify the locally signed APK
+        run: |
+          cat artwork/gear.*.b64 | base64 --decode > release/gear.png
+          cat release/head.bin release/gear.png release/tail.bin > GC-CALLGUARD-v1.1.0.apk
+          echo '9f3a41be7e047fe509d40002fefe0225321893f360088e55c4432bc98bacd443  GC-CALLGUARD-v1.1.0.apk' | sha256sum -c -
+      - name: Publish signed APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v1.1.0 GC-CALLGUARD-v1.1.0.apk \
+            --target be1729557f6d1d08b429a5d61aeb0c764c09d378 \
+            --title 'GC CALLGUARD v1.1.0' --notes 'GC CALLGUARD dành cho Android 10 trở lên.
+
+          Chặn cuộc gọi theo số và đầu số. Hỗ trợ cảnh báo từ dữ liệu cộng đồng và tra cứu ngoại tuyến.
+
+          Tải GC-CALLGUARD-v1.1.0.apk, cài đặt và chọn Bật bảo vệ. Dữ liệu cộng đồng có thể thiếu hoặc sai.
+
+          SHA-256: `9f3a41be7e047fe509d40002fefe0225321893f360088e55c4432bc98bacd443`'
