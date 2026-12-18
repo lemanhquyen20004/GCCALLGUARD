@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="vi"><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>GC CALLGUARD</title>
+<style>button{touch-action:manipulation} time{max-width:46px;white-space:normal;text-align:right} 
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;color:#132f32;background:#e7efed;--green:#00856c;--muted:#627876}
+body,h1,h2,p{margin:0}button,input{font:inherit;color:inherit}button{background:none;border:0;padding:0;cursor:pointer;text-align:left}button:active{transform:scale(.98)}button:focus-visible{outline:3px solid #38c9ae}svg{width:22px;height:22px;flex:none;vertical-align:middle}
+#app,nav{width:100%;max-width:520px;margin:auto}#app{min-height:100vh;background:#f6f9f8;padding:0 5% 100px;padding-inline:min(5vw,25px)}
+header,.row,.line,.group,nav,.action,.badge,.square,.circle,.switch,.tag{display:flex;align-items:center}header,.line,.row,nav{justify-content:space-between}header{height:78px}h1{font-size:24px;letter-spacing:-.9px}h2{font-size:18px;letter-spacing:-.45px}b{font-weight:650}.group{gap:10px}.circle,.square{justify-content:center;width:42px;height:42px;flex:none;border-radius:15px;background:#def7ef;color:var(--green)}.circle{border-radius:50%}.gear{background:white;color:#254843;border:1px solid #e3eae8}.badge{padding:5px 8px;background:#e2eee9;color:#47655e;font-size:11px;font-weight:bold;border-radius:7px;letter-spacing:.7px}
+.hero{position:relative;overflow:hidden;isolation:isolate;border-radius:26px;padding:21px;color:white;background:radial-gradient(ellipse at 90% 40%,#139579 0,transparent 53%),linear-gradient(120deg,#073739,#05564e 70%,#006d58);box-shadow:0 10px 22px -12px #00483d70}
+.hero.off{background:#43585c}.off .art{filter:grayscale(1);opacity:.58}
+.art{position:absolute;right:-5%;top:0;width:58%;height:100%;z-index:-1}
+.tag{font-size:13px;font-weight:600;gap:8px;color:#b5ffe0}.tag i{height:8px;width:8px;border-radius:50%;background:#63ffb5;box-shadow:0 0 0 4px #72ffc521}.off .tag{color:white}.off i{background:#ccc}
+.num{font-size:48px;line-height:1.12;font-weight:700;letter-spacing:-2px;margin:14px 0 3px;font-variant-numeric:tabular-nums}.caption{font-size:14px;color:#dcf4ef}
+.action{gap:8px;justify-content:center;padding:0 16px;min-height:44px;border-radius:15px;background:var(--green);color:white;font-weight:600;font-size:14px}.action svg{width:18px}.hero .action{margin-top:19px;background:#cdffeb;color:#063e36;min-height:39px;border-radius:13px;font-size:13px}
+.line{margin:24px 0 12px}.link{color:var(--green);font-size:13px;font-weight:600;padding:5px 0}
+.card{background:white;border:1px solid #e7eeeb;border-radius:22px;padding:0 15px;box-shadow:0 3px 9px #25423904}
+.row{gap:13px;width:100%;min-height:73px;padding:12px 0}.row+.row{border-top:1px solid #edf1ef}.copy{flex:1;min-width:0;overflow-wrap:anywhere}.copy b{display:block;letter-spacing:-.18px}.sub,time,.note{font-size:13px;color:var(--muted);line-height:1.45}.sub{margin-top:3px}time{font-size:12px}.arrow{color:#849792;width:18px}.purple{color:#7155ce;background:#f0edff}.blue{color:#316fd6;background:#e8f2ff}.red{color:#db5a4d;background:#ffefea}
+.switch{width:45px;height:26px;border-radius:20px;flex:none;background:#bac9c6;padding:3px}.switch:after{content:'';width:20px;height:20px;border-radius:50%;background:white;box-shadow:0 1px 4px #003d3430}.on{background:#00a57e;justify-content:flex-end}
+nav{position:fixed;bottom:0;left:0;right:0;z-index:2;background:#fffe;border-top:1px solid #e5eeeb;padding:9px 4px calc(9px + env(safe-area-inset-bottom));backdrop-filter:blur(15px)}
+nav button{flex:1;display:grid;justify-items:center;gap:4px;color:#70817e;font-size:12px;font-weight:550}nav span{display:grid;place-items:center;width:52px;height:31px;border-radius:19px}.active{color:var(--green)}.active span{background:#d8f7ec}
+.tabs{display:flex;gap:4px;padding:4px;background:#e6efec;border-radius:15px;margin-bottom:18px}.tabs button{flex:1;text-align:center;padding:11px 3px;border-radius:12px;font-size:14px;font-weight:600;color:#61736f}.tabs .selected{color:#007962;background:white;box-shadow:0 2px 5px #024d4110}
+.note{margin:16px 3px}.empty{text-align:center;padding:30px 10px;color:var(--muted)}
+#overlay{position:fixed;inset:0;background:#031e206b;z-index:4;display:flex;align-items:flex-end;justify-content:center}#overlay[hidden]{display:none}
+#sheet{background:white;width:min(100%,520px);padding:12px 22px calc(24px + env(safe-area-inset-bottom));border-radius:28px 28px 0 0;max-height:94dvh;overflow:auto;animation:up .22s ease-out}
+@keyframes up{from{transform:translateY(25px);opacity:.6}}
+#sheet .line{margin:4px 0 14px}#sheet h2{font-size:20px}.wide{width:100%;margin-top:17px;min-height:50px}.danger{background:#c54339}.plain{background:#eef5f2;color:#2d524b}input{width:100%;font-size:22px;padding:15px;border-radius:14px;border:1px solid #b9ccc8;outline-color:#00a57e;background:#fafcfb}
+#result{border-radius:15px;margin-top:14px;padding:15px;line-height:1.55;background:#e6faf0;color:#02634c}#result:empty{display:none}#result.bad{background:#fff1ed;color:#b0362e}
+.chip{padding:9px 12px;background:#eff6f4;color:#176556;border-radius:11px;font-size:13px}.samples{flex-wrap:wrap;gap:6px;margin-top:12px}
+@media(max-width:355px){.hero{padding:17px}.row{gap:9px}.card{padding:0 11px}.copy b{font-size:14px}.sub{font-size:12px}.caption{font-size:13px}.art{right:-7%}}
+:root{background:#100a1d;color:#fbfaff;--green:#afff00;--muted:#aca9bc;font-family:Roboto,Arial,sans-serif}
+#app{padding:0 min(3vw,15px) 100px;container-type:inline-size;background:#07070b}
+header{height:15cqw;position:relative}header button{width:10cqw;height:11cqw;text-align:center}header svg{width:5.5cqw;height:5.5cqw}header h1{font-size:5cqw}.word{position:absolute;left:48%;transform:translateX(-50%);display:flex;align-items:center;gap:1cqw}
+.word b{display:block;white-space:nowrap;font-size:4.85cqw;font-weight:900;letter-spacing:-.18cqw;line-height:.97}.word em{font-style:normal;color:var(--green)}.word small{font-size:1.8cqw;display:block;letter-spacing:.4cqw;color:#ddd9ef;margin-top:1cqw;text-align:center}.word svg{width:10cqw;height:10cqw}
+.search{display:flex;gap:2.3cqw;margin-bottom:2.5cqw}.search label{position:relative;flex:1}.search label svg{position:absolute;left:3cqw;top:50%;transform:translateY(-50%);width:4.7cqw}.search input{height:10cqw;font-size:3.3cqw;border-radius:10cqw;padding:0 2cqw 0 10cqw}
+input,.tabs,.chip,.plain,.square,.circle,.card,#sheet{background:#181820;color:white;border:1px solid #2a2934}
+input{outline-color:#a757ff}input::placeholder{color:#aaa8bb}.tabs .selected,.on,.action:not(.plain),.search button{background:linear-gradient(125deg,#a12aff,#6200eb);color:white;border:0}.search button{width:10cqw;height:10cqw}.search button svg{width:5.1cqw}
+.row+.row{border-color:#2c2936}.red{color:#ff539f;background:#36162f}.square{color:#bc75ff}.card{border-radius:4cqw}
+.poster{position:relative;aspect-ratio:2.03;background:linear-gradient(108deg,#0d0621,#04030a 50%);border:1px solid #402967;overflow:hidden;border-radius:4.5cqw;isolation:isolate;padding:4.4cqw 4cqw}
+.artwork{background-image:url("gear.png");background-size:201% 201%;aspect-ratio:1;background-repeat:no-repeat}
+.pos1{background-position:100% 0}.pos2{background-position:0 100%}.pos3{background-position:100% 100%}
+.poster .artwork{position:absolute;right:0;top:0;height:100%;z-index:-1;mask-image:linear-gradient(90deg,transparent,#000 11%);-webkit-mask-image:linear-gradient(90deg,transparent,#000 11%)}
+.eyebrow{color:#c257ff;font-size:2.7cqw;font-weight:800;letter-spacing:.12cqw}
+.poster h2{font-size:6.95cqw;line-height:1.02;font-weight:900;letter-spacing:-.3cqw;margin:1.8cqw 0 1.7cqw}
+.lime{color:var(--green)}.poster p,.info p{font-size:3.1cqw;line-height:1.3;color:#e6deef}
+.cta{display:flex;gap:1.8cqw;align-items:center;background:var(--green);color:#0c0910;border-radius:8cqw;font-size:2.9cqw;font-weight:800;padding:1.55cqw 2.5cqw;margin-top:2.7cqw}
+.cta svg,.round svg{width:3.8cqw;height:3.8cqw}.cta svg{color:var(--green);background:#0b0811;padding:.45cqw;border-radius:50%}
+.dots{position:absolute;bottom:0;left:50%;transform:translateX(-50%);display:flex}.dots button{padding:2cqw 1cqw}.dots i{display:block;border-radius:1cqw;width:1.55cqw;height:1.55cqw;background:#b2a6c6}.dots .chosen{width:3cqw;background:var(--green)}
+.shortcuts{display:flex;justify-content:space-between;margin:3.2cqw -1cqw 0}.shortcuts button{flex:1;text-align:center;white-space:nowrap;font-size:2.8cqw}.shortcuts span{display:grid;place-items:center;margin:0 auto 1.55cqw;width:12.5cqw;height:12.5cqw;border-radius:50%;background:linear-gradient(#1d1d28,#101016);border:1px solid #262633}.shortcuts svg{width:6.3cqw;height:6.3cqw;filter:drop-shadow(0 0 5px currentColor);stroke-width:1.65}
+.line{margin:3.7cqw .5cqw 1.8cqw}.line h2{font-size:4.35cqw;font-weight:700}.link{font-size:3cqw}
+.products{display:grid;grid-template-columns:repeat(3,1fr);gap:1.6cqw}
+.product{position:relative;border:1px solid #373442;border-radius:3cqw;overflow:hidden;background:#121219;display:block}
+.product .artwork{width:100%;margin-top:2cqw;mask-image:linear-gradient(transparent,#000 16%,#000 77%,transparent);-webkit-mask-image:linear-gradient(transparent,#000 16%,#000 77%,transparent)}
+.stamp{position:absolute;top:1.4cqw;left:1.4cqw;padding:.75cqw 1.3cqw;background:#8224ef;border-radius:1.2cqw;font-size:2.05cqw;font-weight:800}.product:nth-child(2) .stamp{background:var(--green);color:#0a0911}.product:nth-child(3) .stamp{background:#ef1585}
+.data{padding:0 1.8cqw 1.8cqw;margin-top:-1.7cqw;position:relative}.data b{font-size:3.25cqw;letter-spacing:-.08cqw;display:block}.data small{font-size:2.7cqw;color:#bfbece;display:block;margin:.7cqw 0 1.8cqw}.data strong{font-size:3.9cqw}.round{border-radius:100%;width:6.9cqw;height:6.9cqw;display:grid;place-items:center;background:var(--green);color:black}.round svg{width:4.4cqw;height:4.4cqw}
+.info{border:1px solid #4d226a;background:linear-gradient(113deg,#10091b,#240c3c);padding:3.5cqw;margin:3cqw 0;border-radius:3.8cqw;display:flex;align-items:center;justify-content:space-between;overflow:hidden}.info h2{font-size:5.5cqw;margin:1cqw 0}.info .cta{background:linear-gradient(120deg,#7711ff,#a235ff);color:white}.info .cta svg{background:white;color:#6a0aff}
+.bars{display:flex;align-items:flex-end;gap:1.4cqw;width:40%;height:17cqw;border-bottom:1px solid #563590}.bars i{flex:1;background:linear-gradient(#da6cff,#620bea);box-shadow:0 0 8px #840eff66;border-radius:1cqw 1cqw 0 0}
+nav{border:1px solid #2a2937;border-radius:23px 23px 0 0;background:#18181efc;box-shadow:0 -4px 18px #0006;padding-top:7px}nav button{font-size:11px;color:#c3c0ce}nav span,.active span{background:transparent;width:auto;height:25px}nav .new{border-radius:50%;background:linear-gradient(130deg,#ad45ff,#4900dd);color:white;width:64px;flex:none;height:64px;margin:-17px 1px 0;align-content:center;box-shadow:0 0 18px #7e00ff55}
+</style>
+<div id="app"><main></main><nav aria-label="Điều hướng"></nav></div>
+<div id="overlay" hidden><section id="sheet" role="dialog" aria-modal="true" aria-labelledby="heading"></section></div>
+<script>
+const $=s=>document.querySelector(s),main=$('main'),nav=$('nav'),overlay=$('#overlay'),sheet=$('#sheet')
+const paths={
+shield:'M12 2Q17 5 21 5V11Q21 18 12 22Q3 18 3 11V5Q7 5 12 2Z M8 11L11 14L16 9',
+home:'M3 10L12 2L21 10V20Q21 21 20 21H15V14H9V21H4Q3 21 3 20Z',
+history:'M3 11a9 9 0 1 1 2 7M3 5v6h6M12 7v6l3 2',
+gear:'M9 4L10 2H14L15 4L17 5L19 5L21.5 9L20 11V13L21.5 15L19 19L17 19L15 20L14 22H10L9 20L7 19L5 19L2.5 15L4 13V11L2.5 9L5 5H7Z M15.5 12a3.5 3.5 0 1 1-7 0a3.5 3.5 0 1 1 7 0',
+hash:'M10 3L6 21M18 3L14 21M4 9H21M3 15H20',
+ban:'M22 12A10 10 0 1 1 2 12A10 10 0 1 1 22 12M5 5L19 19',
+next:'M9 5L16 12L9 19',close:'M6 6L18 18M18 6L6 18',plus:'M12 4V20M4 12H20',
+call:'M3 4Q3 3 5 3H8L10 8L8 10Q10 14 14 16L16 14L21 16V19Q21 21 19 21Q5 20 3 4Z M15 3V9H21 M15 9L21 3',
+blocked:'M3 4Q3 3 5 3H8L10 8L8 10Q10 14 14 16L16 14L21 16V19Q21 21 19 21Q5 20 3 4Z M16 4L21 9M21 4L16 9',
+trash:'M3 6H21M9 6V3H15V6M5 6L6 21H18L19 6M10 10V17M14 10V17',
+filter:'M3 6H6M10 6H21M3 18H6M10 18H21M3 12H14M18 12H21M10 6a2 2 0 1 1-4 0a2 2 0 1 1 4 0M18 12a2 2 0 1 1-4 0a2 2 0 1 1 4 0M10 18a2 2 0 1 1-4 0a2 2 0 1 1 4 0'}
+const icon=n=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[n]}"/></svg>`
+let s=JSON.parse(Guard.state()),active=Guard.active()
+let page=0,tab=0,filter=0
+const tabs=['Đầu số','Số cụ thể','Số rác'],pages=['Trang chủ','Quy tắc','Nhật ký']
+const fmt=n=>n.length===10&&n[0]=='0'?n.replace(/(....)(...)(...)/,'$1 $2 $3'):n.length===11&&n[0]=='0'?n.replace(/(...)(....)(....)/,'$1 $2 $3'):n
+const circle=(n,c='')=>`<span class="circle ${c}">${icon(n)}</span>`
+const toggle=(key,name,desc)=>`<button class="row" role="switch" aria-checked="${s[key]}" onclick="flip('${key}')"><span class="square">${icon('shield')}</span><span class="copy"><b>${name}</b><div class="sub">${desc}</div></span><span class="switch ${s[key]?'on':''}"></span></button>`
+function flip(key){
+ s[key]=!s[key];persist();render()
+ if(!overlay.hidden){
+  const y=sheet.scrollTop
+  if($('#heading').textContent==='Dữ liệu cộng đồng')community()
+  else if($('#heading').textContent==='Cài đặt')settings()
+  sheet.scrollTop=y
+ }
+}
+function go(p,t=0){page=p;tab=t;filter=0;render();window.scrollTo(0,0)}
+function logList(limit,q=''){
+ const logs=s.log.map((l,i)=>({...l,i})).filter(l=>q?l.n.includes(q):limit||!filter||l.blocked===(filter===1)).slice(0,limit||s.log.length)
+ return '<div class="card">'+(logs.map(l=>`<button class="row" onclick="detail(${l.i})">${l.blocked?circle('blocked','red'):circle('call')}<span class="copy"><b>${fmt(l.n)}</b><div class="sub">${l.blocked?'Đã chặn':'Cho qua'} · ${l.why}</div></span><time>${l.time}</time></button>`).join('')||'<div class="empty">Chưa có cuộc gọi</div>')+'</div>'
+}
+function segments(names,key,value,action){return '<div class="tabs">'+names.map((t,i)=>`<button type="button" class="${i===value?'selected':''}" onclick="${action||key+'='+i+';render()'}">${t}</button>`).join('')+'</div>'}
+function rules(){return segments(tabs,'tab',tab)+(tab===2?toggle('spam','Chặn số rác','Danh sách bạn đánh dấu'):'')+`<div class="card">${s.rules[tab].map((n,i)=>`<div class="row"><span class="square ${tab?'blue':'purple'}">${icon(tab?'ban':'hash')}</span><div class="copy"><b>${tab?fmt(n):n+' •••'}</b><div class="sub">${tab?'Chặn đúng số này':'Mọi số bắt đầu bằng '+n}</div></div><button class="circle gear" aria-label="Xóa ${n}" onclick="removeRule(${i})">${icon('trash')}</button></div>`).join('')||'<div class="empty">Danh sách trống</div>'}</div><button class="action wide" onclick="addRule(tab)">${icon('plus')}Thêm ${tabs[tab].toLowerCase()}</button><button class="action wide plain" onclick="testCall()">${icon('call')}Thử cuộc gọi</button><p class="note">Số bắt đầu bằng +84 được đổi về dạng 0 khi so khớp. Đầu số càng ngắn càng dễ chặn nhầm. Chỉ áp dụng với cuộc gọi ngoài danh bạ.</p>`}
+Object.assign(paths,{arrow:'M4 12H20M13 5L20 12L13 19',menu:'M3 5H21M3 12H21M3 19H21',search:'M17 10A7 7 0 1 1 3 10A7 7 0 1 1 17 10M15 15L21 21',grid:'M3 3H10V10H3ZM14 3H21V10H14ZM3 14H10V21H3ZM14 14H21V21H14Z',bolt:'M14 2L4 14H11L10 22L21 9H14Z'})
+let slide=0
+const shortcuts=[
+ ['shield','Bảo vệ','settings()','#992eff'],
+ ['call','Thử gọi','testCall()','#21f0b8'],
+ ['hash','Đầu số','go(1,0)','#bc39ff'],
+ ['ban','Chặn số','go(1,1)','#1bd4ff'],
+ ['history','Nhật ký','go(2)','#fc30c7'],
+ ['plus','Thêm mới','addRule(0)','#aeff00']]
+function menu(){
+ modal('GC CALLGUARD',shortcuts.map(([n,t,a])=>`<button class="row" onclick="hide();${a}">${icon(n)}<b class="copy">${t}</b>${icon('next')}</button>`).join(''))
+}
+const word=`<div class="word"><svg viewBox="0 0 44 40"><path d="M17 1L34 7V17Q34 30 17 38Q1 30 1 17V7Z" fill="#8c16ff"/><path d="M8 10L12 9L16 15L13 18Q15 22 19 23L22 20L27 24L25 28Q9 29 8 10" fill="#09070c"/><path fill="#baff00" stroke="#080811" d="M34 12L23 28H31L28 40L44 21H36L40 12Z"/></svg><div><b>GC CALL<em>GUARD</em></b><small>CHẶN CUỘC GỌI</small></div></div>`
+function mast(){return `<header><button aria-label="Menu" onclick="menu()">${icon('menu')}</button>${page?'<h1>'+pages[page]+'</h1>':word}<div><button aria-label="Nhật ký" onclick="go(2)">${icon('history')}</button><button aria-label="Cài đặt" onclick="settings()">${icon('gear')}</button></div></header>`}
+function carousel(){
+ const [one,two,desc,cta,action,art]=[
+ ['CHẶN RÁC.','GIỮ YÊN TĨNH.','Lọc cuộc gọi theo số<br>và đầu số bạn chọn.',active&&s.power?'THỬ BỘ LỌC':'BẬT BẢO VỆ',active&&s.power?'testCall()':'activate()',0],
+ ['CHẶN THEO','ĐẦU SỐ.','Một quy tắc cho cả<br>nhóm số cùng đầu.','THÊM ĐẦU SỐ','addRule(0)',2],
+ ['DANH SÁCH','CHẶN RIÊNG.','Chỉ chặn đúng số<br>bạn chỉ định.','THÊM SỐ','addRule(1)',3]][slide]
+ return `<div class="artwork pos${art}"></div><button class="eyebrow" onclick="settings()">${!active?'CHƯA CẤP QUYỀN':s.power?'ĐANG BẢO VỆ ϟ':'ĐÃ TẠM DỪNG'}</button><h2>${one}<br><span class="lime">${two}</span></h2><p>${desc}</p><button class="cta" onclick="${action}">${cta}${icon('arrow')}</button><div class="dots">${[0,1,2].map(i=>`<button aria-label="Trang ${i+1}" onclick="move(${i})"><i class="${i===slide?'chosen':''}"></i></button>`).join('')}</div>`
+}
+function move(i){slide=(i+3)%3;$('.poster').innerHTML=carousel()}
+let x
+function matches(value){
+ const raw=value.trim().replace(/[\s().-]/g,'').replace(/^\+840?/,'0')
+ const q=raw.replace(/[^0-9+]/g,'')
+ $('#found').innerHTML=!value.trim()?'':(!q||q!==raw?'<p class="note">Vui lòng nhập chữ số hoặc mã quốc gia.</p>':'<div class="line"><h2>Kết quả tìm kiếm</h2><button class="link" onclick="render()">Đóng ×</button></div>'+(s.reports[q]?'<button class="action plain wide" onclick="testCall(this.dataset.n)" data-n="'+q+'">Trang Trắng · '+s.reports[q].split('|')[0]+' →</button>':'')+logList(0,q))
+ $('#dashboard').hidden=!!value.trim()
+}
+function home(){
+ const n=s.log.filter(l=>l.blocked).length
+ const series=Array.from({length:8},(_,j)=>s.log.filter(l=>l.blocked&&Math.floor(+l.time.slice(0,2)/3)===j).length)
+ return `<div class="search"><label>${icon('search')}<input aria-label="Tra cứu số và nhật ký" type="search" inputmode="tel" oninput="matches(this.value)" placeholder="Tra cứu số và nhật ký…"></label><button class="circle" aria-label="Bộ lọc" onclick="go(1)">${icon('filter')}</button></div><div id="found"></div>
+ <div id="dashboard"><section class="poster" ontouchstart="x=event.touches[0].clientX" ontouchend="if(Math.abs(x-event.changedTouches[0].clientX)>45)move(slide+(x>event.changedTouches[0].clientX?1:-1))">${carousel()}</section>
+ <section class="shortcuts">${shortcuts.map(([ic,t,a,c])=>`<button onclick="${a}"><span style="color:${c}">${icon(ic)}</span>${t}</button>`).join('')}</section>
+ <div class="line"><h2>Bộ lọc cuộc gọi</h2><button class="link" onclick="go(1)">Quy tắc →</button></div>
+ <section class="products">${[
+ ['Số rác','Đã đánh dấu',s.spam?s.rules[2].length+' số':'Đã tắt','SỐ RÁC','go(1,2)','arrow'],
+ ['Chặn đầu số','Theo nhóm số',s.rules[0].length+' đầu số','ĐẦU SỐ','go(1,0)','arrow'],
+ ['Số cụ thể','Khớp chính xác',s.rules[1].length+' số','CÁ NHÂN','go(1,1)','arrow']
+ ].map(([title,desc,state,tag,action,ic],i)=>`<button class="product" onclick="${action}"><div class="artwork pos${i+1}"></div><span class="stamp">${tag}</span><div class="data"><b>${title}</b><small>${desc}</small><div style="display:flex;align-items:center;justify-content:space-between"><strong>${state}</strong><span class="round">${icon(ic)}</span></div></div></button>`).join('')}</section>
+ <button class="row card" style="margin-top:3cqw;padding:12px" onclick="community()"><span class="square lime">${icon('shield')}</span><span class="copy"><b>Cảnh báo cộng đồng</b><div id="communityStatus" class="sub">${summary()}</div></span><span class="lime">${icon('next')}</span></button>
+ <div class="info"><div><div class="eyebrow">THỐNG KÊ NHẬT KÝ</div><h2>Đã chặn <span class="lime">${n} cuộc</span></h2><p>Theo khung giờ 3 tiếng</p><button class="cta" onclick="go(2);filter=1;render()">XEM NHẬT KÝ ${icon('arrow')}</button></div>
+ <div class="bars" role="img" aria-label="Số cuộc bị chặn theo từng 3 giờ từ 0 giờ, ${series.join(', ')}">${series.map(v=>`<i style="height:${v?100*v/Math.max(...series):2}%;opacity:${v?1:.25}"></i>`).join('')}</div></div>
+ <div class="line"><h2>Gần đây</h2><button class="link" onclick="go(2)">Tất cả →</button></div>${logList(3)}</div>`
+}
+function render(){
+ 
+ main.innerHTML=mast()+(page===0?home():page===1?rules():segments(['Tất cả','Đã chặn','Cho qua'],'filter',filter)+logList()+'<p class="note">Tối đa 200 cuộc gần nhất được Android chuyển đến</p>')
+ nav.innerHTML=[['home','Trang chủ','go(0)',0],['grid','Quy tắc','go(1)',1],['plus','Thêm','addRule(0)'],['history','Nhật ký','go(2)',2],['gear','Cài đặt','settings()']].map(([n,t,a,p],i)=>`<button class="${page===p?'active':i===2?'new':''}" onclick="${a}"><span>${icon(n)}</span>${t}</button>`).join('')
+}
+function hide(){overlay.hidden=true;document.body.style.overflow=''}
+function modal(title,content){
+ sheet.innerHTML=`<div class="line"><h2 id="heading">${title}</h2><button aria-label="Đóng" class="circle plain" onclick="hide()">${icon('close')}</button></div>${content}`
+ overlay.hidden=false;document.body.style.overflow='hidden';sheet.scrollTop=0
+}
+overlay.onclick=e=>{if(e.target===overlay) hide()}
+document.onkeydown=e=>{if(e.key==='Escape')hide()}
+function removeRule(i){modal('Bỏ chặn '+s.rules[tab][i]+'?',`<p class="note">Các quy tắc khác vẫn có hiệu lực.</p><button class="action wide danger" onclick="s.rules[tab].splice(${i},1);persist();hide();render()">Bỏ chặn</button><button class="action wide plain" onclick="hide()">Hủy</button>`)}
+function detail(i){
+ const l=s.log[i]
+ modal(fmt(l.n),`<p>${l.blocked?'Đã chặn':'Cho qua'} · ${l.time}</p><p class="note">Lý do khi nhận cuộc gọi — ${l.why}</p><button class="action wide" onclick="testCall('${l.n}')">Thử lại số này</button><button class="action wide plain" onclick="addRule(1,'${l.n}')">Chặn số cụ thể</button><button class="action wide plain" onclick="addRule(2,'${l.n}')">Đánh dấu số rác</button>`)
+}
+const field=(value,placeholder)=>`<input id="phone" aria-label="Số điện thoại hoặc đầu số" type="tel" maxlength="25" required autocomplete="off" placeholder="${placeholder}" value="${value}"><div aria-live="polite" id="result"></div>`
+function message(t,bad=true){$('#result').className=bad?'bad':'';$('#result').innerHTML=t}
+function read(prefix){
+ const raw=$('#phone').value.replace(/[\s().-]/g,'')
+ const n=raw.replace(/^\+840?/,'0')
+ if(!(prefix?/^\+?\d{2,14}$/:/^\+?\d{7,15}$/).test(n)){message(prefix?'Nhập đầu số từ 2 đến 14 chữ số.':'Nhập số điện thoại từ 7 đến 15 chữ số.');return ''}
+ return n
+}
+function addRule(k,value=''){
+ modal('Thêm quy tắc',`<div class="tabs">${tabs.map((t,i)=>`<button class="${i===k?'selected':''}" onclick="addRule(${i})">${t}</button>`).join('')}</div><form onsubmit="saveRule(event,${k})">${field(value,k?'Ví dụ 0912 345 678':'Ví dụ 02488')}<p class="note">${k?'Chỉ chặn cuộc gọi từ đúng số đã nhập.':'Chặn mọi số ngoài danh bạ bắt đầu bằng dãy này. Đầu số ngắn dễ chặn nhầm.'}</p><button class="action wide">Thêm vào danh sách</button></form>`)
+}
+function saveRule(e,k){
+ e.preventDefault();const n=read(!k);if(!n)return
+ if(s.rules[k].includes(n))return message('Quy tắc này đã có trong danh sách.')
+ s.rules[k].unshift(n);persist();hide();go(1,k)
+}
+function back(){
+ if(!overlay.hidden){hide();return true}
+ if(page||$('.search input')?.value){go(0);return true}
+ return false
+}
+function refresh(){
+ s=JSON.parse(Guard.state());active=Guard.active();render()
+ if(!overlay.hidden&&$('#heading').textContent==='Cài đặt')settings()
+ if(!overlay.hidden&&$('#heading').textContent==='Dữ liệu cộng đồng')community()
+}
+function activate(){
+ if(!s.power){s.power=true;persist();render()}
+ if(!Guard.active())Guard.request()
+ else hide()
+}
+function persist(){
+ if(!Guard.save(JSON.stringify({power:s.power,spam:s.spam,failed:s.failed,rules:s.rules,daily:s.daily,community:s.community,fraud:s.fraud,ads:s.ads}))){
+  s=JSON.parse(Guard.state());modal('Chưa lưu được','Vui lòng kiểm tra dung lượng trống trên máy.')
+ }
+}
+let syncing=false
+function startSync(){
+ if(syncing)return
+ syncing=true
+ if($('#communityStatus'))$('#communityStatus').textContent='Đang tải từ Trang Trắng…'
+ if($('#syncButton')){$('#syncButton').disabled=true;$('#syncButton').textContent='Đang cập nhật…'}
+ Guard.sync()
+}
+function updated(){
+ syncing=false
+ const data=JSON.parse(Guard.state())
+ for(const k of ['updated','status','reports'])s[k]=data[k]
+ if(!overlay.hidden&&$('#heading').textContent==='Dữ liệu cộng đồng')community()
+ if($('#communityStatus'))$('#communityStatus').textContent=summary()
+}
+function summary(){
+ if(syncing)return 'Đang tải từ Trang Trắng…'
+ if(!s.community)return 'Đã tắt lọc cộng đồng'
+ const count=Object.keys(s.reports).length
+ return count?count+' số · '+new Date(s.updated).toLocaleDateString('vi-VN'):s.updated?'Dữ liệu đã hết hạn':'Chưa tải được dữ liệu'
+}
+function community(){
+ const entries=Object.entries(s.reports)
+ const count=entries.length
+ modal('Dữ liệu cộng đồng',`
+ <div class="eyebrow">TRANG TRẮNG · ${count} SỐ TRÊN MÁY</div>
+ <p class="note">${s.updated?'Lần tải gần nhất '+new Date(s.updated).toLocaleString('vi-VN'):'Chưa có bản cập nhật'}<br>${s.status}</p>
+ <button id="syncButton" class="action wide" onclick="startSync()" ${syncing?'disabled':''}>${syncing?'Đang cập nhật…':'Cập nhật ngay'}</button>
+ ${toggle('daily','Tự cập nhật hằng ngày','Tải khi có mạng, tùy lịch của Android')}
+ ${toggle('community','Dùng cảnh báo cộng đồng','Tra cứu ngoại tuyến. Bản tải hết hạn sau 7 ngày.')}
+ ${toggle('fraud','Chặn số bị báo lừa đảo','Từ 5 nhận xét, số ít hơn chỉ cảnh báo')}
+ ${toggle('ads','Chặn quảng cáo, làm phiền','Từ 3 nhận xét, số ít hơn chỉ cảnh báo')}
+ ${Guard.alerts()?'':'<button class="action plain wide" onclick="Guard.notifyPermission()">Cho phép thông báo cảnh báo</button>'}
+ <p class="note">Nguồn www.trangtrang.com/phan-tich gồm nhận xét mới, số mới cập nhật và báo cáo tháng. Danh sách chỉ bao phủ một phần số điện thoại. Nhãn do cộng đồng phản ánh, có thể sai. Số lượt là số nhận xét ghi nhận trong từng mục, không cộng dồn giữa các mục.</p>
+ <p class="note">Quy tắc cá nhân được ưu tiên. Số đáng ngờ vẫn đổ chuông nếu không có lý do chặn khác. Số gọi đến và nhật ký không được gửi đi.</p>
+ ${entries.map(([num,item])=>{const [label,n]=item.split('|');return `<button class="row" onclick="testCall('${num}')"><span class="copy"><b>${fmt(num)}</b><div class="sub">${label} · ${n} nhận xét</div></span>${icon('next')}</button>`}).join('')}`)
+}
+function settings(){
+ modal('Cài đặt',`${active?'':'<button class="action wide" onclick="activate()">Cấp quyền lọc cuộc gọi</button>'}
+ ${toggle('power','Lọc cuộc gọi',active?'GC CALLGUARD đã được chọn':'Chưa được chọn trong Android')}
+ ${toggle('spam','Danh sách số rác','Chặn những số bạn đánh dấu')}
+ ${toggle('failed','Chặn khi xác minh thất bại','Android 11+ nếu nhà mạng hỗ trợ. Có thể chặn nhầm. Số chưa xác minh vẫn được phép.')}
+ <p class="note">Ứng dụng chỉ lọc những số Android chuyển đến, thường là các số ngoài danh bạ. Khi bật lọc, tối đa 200 cuộc gần nhất được lưu trên máy. Số gọi đến không được gửi đi.</p>
+ <button class="action plain wide" onclick="community()">Dữ liệu cộng đồng</button><button class="action plain wide" onclick="clearHistory()">Xóa nhật ký ứng dụng</button><button class="action wide" onclick="hide()">Xong</button>`)
+}
+function clearHistory(){modal('Xóa nhật ký?',`<p class="note">Các quy tắc vẫn được giữ lại.</p><button class="action wide danger" onclick="Guard.clearLog();hide();refresh()">Xóa nhật ký</button>`)}
+function testCall(v=''){
+ modal('Thử bộ lọc',`<p class="note">Kiểm tra quy tắc trên máy, không gọi điện. ${s.power&&active?'':'Bộ lọc cuộc gọi thật chưa hoạt động.'}</p><form onsubmit="simulate(event)">${field(v,'Nhập số điện thoại')}<button class="action wide">Kiểm tra số</button></form>`)
+ $('#phone').oninput=()=>$('#result').innerHTML=''
+}
+function simulate(e){
+ e.preventDefault();const n=read(false);if(!n)return
+ const reason=Guard.check(n)
+ if(reason.startsWith('Cảnh báo · '))return message('Cho qua · '+reason)
+ if(reason==='Lỗi đọc quy tắc')return message(reason)
+ message(reason?'Sẽ chặn · '+reason:s.power?'Cho qua · Không khớp quy tắc đang bật':'Cho qua · Đang tạm dừng',!!reason)
+}
+render()
+if(s.daily&&Date.now()-s.updated>=86400000)startSync()
+</script></html>
